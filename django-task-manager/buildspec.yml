@@ -5,6 +5,10 @@ env:
   variables:
     AWS_DEFAULT_REGION: ap-south-2
     ECR_REPOSITORY: django-task-manager
+  exported-variables:
+    - ACCOUNT_ID
+    - REPOSITORY_URI
+    - IMAGE_TAG
 
 phases:
   pre_build:
@@ -12,21 +16,19 @@ phases:
       - echo "Checking source directory"
       - pwd
       - ls -la
-      - cd django-task-manager
       - echo "Checking Django project files"
-      - ls -la
-      - ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
-      - REPOSITORY_URI=$ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com/$ECR_REPOSITORY
-      - IMAGE_TAG=$(echo $CODEBUILD_RESOLVED_SOURCE_VERSION | cut -c 1-7)
+      - ls -la "$CODEBUILD_SRC_DIR/django-task-manager"
+      - export ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+      - export REPOSITORY_URI=$ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com/$ECR_REPOSITORY
+      - export IMAGE_TAG=$(echo $CODEBUILD_RESOLVED_SOURCE_VERSION | cut -c 1-7)
+      - echo "Repository URI: $REPOSITORY_URI"
+      - echo "Image tag: $IMAGE_TAG"
       - aws ecr get-login-password --region $AWS_DEFAULT_REGION | docker login --username AWS --password-stdin $ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com
 
-   build:
+  build:
     commands:
-      - echo "Checking application directory"
-      - pwd
-      - ls -la "$CODEBUILD_SRC_DIR/django-task-manager"
-      - cd "$CODEBUILD_SRC_DIR/django-task-manager"
       - echo "Building Django Docker image"
+      - cd "$CODEBUILD_SRC_DIR/django-task-manager"
       - docker build -t $REPOSITORY_URI:$IMAGE_TAG .
       - docker tag $REPOSITORY_URI:$IMAGE_TAG $REPOSITORY_URI:latest
 
@@ -37,12 +39,18 @@ phases:
           echo "Pushing Docker image to ECR"
           docker push $REPOSITORY_URI:$IMAGE_TAG
           docker push $REPOSITORY_URI:latest
-          echo "Image pushed successfully"
+
+          echo "Creating ECS image definitions file"
+          printf '[{"name":"django-task-manager","imageUri":"%s"}]\n' "$REPOSITORY_URI:$IMAGE_TAG" > "$CODEBUILD_SRC_DIR/imagedefinitions.json"
+
+          echo "Generated image definitions:"
+          cat "$CODEBUILD_SRC_DIR/imagedefinitions.json"
         else
           echo "Docker build failed. Skipping ECR push."
           exit 1
         fi
-    artifacts:
-      files:
-        - imagedefinitions.json
-      base-directory: .
+
+artifacts:
+  files:
+    - imagedefinitions.json
+  base-directory: .
