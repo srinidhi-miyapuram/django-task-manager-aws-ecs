@@ -43,6 +43,6 @@ phases:
           exit 1
         fi
   artifacts:
-  files:
-    - imagedefinitions.json
-  base-directory: .
+    files:
+      - imagedefinitions.json
+    base-directory: .
