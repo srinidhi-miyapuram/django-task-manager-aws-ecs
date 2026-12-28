@@ -1,4 +1,3 @@
-
 version: 0.2
 
 env:
@@ -11,18 +10,18 @@ env:
     - IMAGE_TAG
 
 phases:
+
   pre_build:
     commands:
       - echo "Checking source directory"
       - pwd
       - ls -la
-      - echo "Checking Django project files"
       - ls -la "$CODEBUILD_SRC_DIR/django-task-manager"
       - export ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
       - export REPOSITORY_URI=$ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com/$ECR_REPOSITORY
       - export IMAGE_TAG=$(echo $CODEBUILD_RESOLVED_SOURCE_VERSION | cut -c 1-7)
-      - echo "Repository URI: $REPOSITORY_URI"
-      - echo "Image tag: $IMAGE_TAG"
+      - 'echo "Repository URI: $REPOSITORY_URI"'
+      - 'echo "Image tag: $IMAGE_TAG"'
       - aws ecr get-login-password --region $AWS_DEFAULT_REGION | docker login --username AWS --password-stdin $ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com
 
   build:
