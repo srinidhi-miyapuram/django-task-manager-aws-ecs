@@ -1,3 +1,4 @@
+
 version: 0.2
 
 env:
@@ -8,7 +9,12 @@ env:
 phases:
   pre_build:
     commands:
-      - echo Logging in to Amazon ECR
+      - echo "Checking source directory"
+      - pwd
+      - ls -la
+      - cd django-task-manager
+      - echo "Checking Django project files"
+      - ls -la
       - ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
       - REPOSITORY_URI=$ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com/$ECR_REPOSITORY
       - IMAGE_TAG=$(echo $CODEBUILD_RESOLVED_SOURCE_VERSION | cut -c 1-7)
@@ -16,13 +22,14 @@ phases:
 
   build:
     commands:
-      - echo Building Docker image
+      - cd django-task-manager
+      - echo "Building Docker image"
       - docker build -t $REPOSITORY_URI:$IMAGE_TAG .
       - docker tag $REPOSITORY_URI:$IMAGE_TAG $REPOSITORY_URI:latest
 
   post_build:
     commands:
-      - echo Pushing image to ECR
+      - echo "Pushing Docker image to ECR"
       - docker push $REPOSITORY_URI:$IMAGE_TAG
       - docker push $REPOSITORY_URI:latest
-      - echo Docker image successfully pushed
+      - echo "Image successfully pushed"
