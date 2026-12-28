@@ -42,3 +42,7 @@ phases:
           echo "Docker build failed. Skipping ECR push."
           exit 1
         fi
+  artifacts:
+  files:
+    - imagedefinitions.json
+  base-directory: .
