@@ -20,8 +20,12 @@ phases:
       - IMAGE_TAG=$(echo $CODEBUILD_RESOLVED_SOURCE_VERSION | cut -c 1-7)
       - aws ecr get-login-password --region $AWS_DEFAULT_REGION | docker login --username AWS --password-stdin $ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com
 
-  build:
+   build:
     commands:
+      - echo "Checking application directory"
+      - pwd
+      - ls -la "$CODEBUILD_SRC_DIR/django-task-manager"
+      - cd "$CODEBUILD_SRC_DIR/django-task-manager"
       - echo "Building Django Docker image"
       - docker build -t $REPOSITORY_URI:$IMAGE_TAG .
       - docker tag $REPOSITORY_URI:$IMAGE_TAG $REPOSITORY_URI:latest
@@ -38,7 +42,3 @@ phases:
           echo "Docker build failed. Skipping ECR push."
           exit 1
         fi
-
-artifacts:
-  files:
-    - imagedefinitions.json
