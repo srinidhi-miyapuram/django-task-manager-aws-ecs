@@ -9,12 +9,7 @@ env:
 phases:
   pre_build:
     commands:
-      - echo "Checking source directory"
-      - pwd
-      - ls -la
-      - cd django-task-manager
-      - echo "Checking Django project files"
-      - ls -la
+      - echo "Starting ECR authentication"
       - ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
       - REPOSITORY_URI=$ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com/$ECR_REPOSITORY
       - IMAGE_TAG=$(echo $CODEBUILD_RESOLVED_SOURCE_VERSION | cut -c 1-7)
@@ -22,14 +17,23 @@ phases:
 
   build:
     commands:
-      - cd /codebuild/output/src1701439863/src/django-task-manager
-      - echo "Building Docker image"
+      - echo "Building Django Docker image"
       - docker build -t $REPOSITORY_URI:$IMAGE_TAG .
       - docker tag $REPOSITORY_URI:$IMAGE_TAG $REPOSITORY_URI:latest
 
   post_build:
     commands:
-      - echo "Pushing Docker image to ECR"
-      - docker push $REPOSITORY_URI:$IMAGE_TAG
-      - docker push $REPOSITORY_URI:latest
-      - echo "Image successfully pushed"
+      - |
+        if [ "$CODEBUILD_BUILD_SUCCEEDING" = "1" ]; then
+          echo "Pushing Docker image to ECR"
+          docker push $REPOSITORY_URI:$IMAGE_TAG
+          docker push $REPOSITORY_URI:latest
+          echo "Image pushed successfully"
+        else
+          echo "Docker build failed. Skipping ECR push."
+          exit 1
+        fi
+
+artifacts:
+  files:
+    - imagedefinitions.json
