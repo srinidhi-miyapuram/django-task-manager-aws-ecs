@@ -1,251 +1,110 @@
-# django-task-manager-aws-ecs
-Production-style Django Task Manager deployed on AWS ECS using Docker, Application Load Balancer, and Amazon RDS PostgreSQL.
+# django-task-manager-aws-ecs-ci-cd
+Production-style Django Task Manager deployed on AWS ECS Fargate with Docker, Amazon ECR, CodePipeline, CodeBuild, Application Load Balancer, Amazon RDS PostgreSQL and AWS Secrets Manager.
 
+# Django Task Manager – AWS Containerized CI/CD Deployment
 
-# Django Task Manager – AWS ECS Deployment
+A Django-based Task Management application containerized using Docker and deployed on **Amazon ECS Fargate**, with an automated CI/CD pipeline using AWS CodePipeline, CodeBuild and Amazon ECR.
 
-A Django-based Task Manager application containerized using Docker and deployed on AWS ECS with Amazon RDS PostgreSQL and an Application Load Balancer.
-
-The project demonstrates containerized Django deployment, AWS networking, database integration, ECS task configuration, and production-oriented application deployment.
+The application uses Amazon RDS PostgreSQL for persistent data storage and AWS Secrets Manager for secure database credential management.
 
 ## Architecture
 
-```text
-                    Internet
-                       |
-                       v
-                Application Load
-                    Balancer
-                       |
-                       v
-                Amazon ECS
-              Docker Container
-                       |
-                       v
-                Django + Gunicorn
-                       |
-                       v
-             Amazon RDS PostgreSQL
-```
+**GitHub → AWS CodePipeline → AWS CodeBuild → Amazon ECR → Amazon ECS Fargate → Application Load Balancer**
 
-## Technologies Used
+The application connects to Amazon RDS PostgreSQL, with database credentials managed through AWS Secrets Manager.
 
-### Application
+## AWS Services and Technologies
 
-* Python
-* Django
-* PostgreSQL
-* HTML/CSS
-* Django Authentication
+| Service / Technology | Purpose |
+|---|---|
+| Python and Django | Application development |
+| Docker | Application containerization |
+| Amazon ECR | Private Docker image repository |
+| AWS CodePipeline | CI/CD workflow orchestration |
+| AWS CodeBuild | Docker image build and push |
+| Amazon ECS Fargate | Managed container deployment |
+| Application Load Balancer | Application traffic distribution |
+| Amazon RDS PostgreSQL | Persistent relational database |
+| AWS Secrets Manager | Secure database credential management |
+| AWS IAM | Service roles and access permissions |
+| Amazon CloudWatch | AWS resource and application monitoring |
+
+## CI/CD Workflow
+
+1. Developer pushes application changes to the GitHub repository.
+2. AWS CodePipeline detects the source change.
+3. AWS CodeBuild retrieves the source code and builds the Docker image.
+4. The image is tagged and pushed to Amazon ECR.
+5. CodeBuild generates `imagedefinitions.json` containing the new image URI.
+6. CodePipeline triggers the Amazon ECS deployment action.
+7. ECS updates the service with the new task definition revision and deploys the updated container.
+8. The Application Load Balancer routes application traffic to the ECS tasks.
+
+## Application Infrastructure
 
 ### Containerization
+- Packaged the Django application using Docker.
+- Configured the container to run the Django application using Gunicorn.
+- Used Amazon ECR as the private container image registry.
 
-* Docker
-* Dockerfile
-* Docker Compose (local development)
+### ECS Deployment
+- Deployed the application using Amazon ECS Fargate.
+- Configured an ECS service to manage application tasks.
+- Integrated an Application Load Balancer for application access.
+- Configured target group health checks for application availability.
 
-### AWS
+### Database and Security
+- Used Amazon RDS PostgreSQL for persistent application data.
+- Managed database credentials using AWS Secrets Manager.
+- Configured application access to database credentials through the ECS task configuration.
+- Used IAM roles to control access between AWS services.
+- Kept database connectivity within the AWS network rather than exposing the database publicly.
 
-* Amazon ECS
-* Application Load Balancer
-* Amazon RDS PostgreSQL
-* AWS Secret Manager
-* Amazon VPC
-* Security Groups
-* IAM
-* CloudWatch Logs
-
-## Application Features
-
-* User registration and authentication
-* User login/logout
-* Task creation
-* Task management
-* Task status management
-* Database-backed task storage
-* Django admin
-* PostgreSQL integration
-
-## AWS Deployment
-
-The application was containerized using Docker and deployed to Amazon ECS.
-
-### Deployment Flow
+## Repository Structure
 
 ```text
-Django Application
-       |
-       v
-    Docker
-       |
-       v
-   ECS Task
-       |
-       v
-Application Load Balancer
-       |
-       v
-      User
+django-task-manager/
+├── config/
+├── tasks/
+├── templates/
+├── static/
+├── manage.py
+├── requirements.txt
+├── Dockerfile
+├── docker-script.sh
+├── docker-compose.yml
+├── buildspec.yml
+├── .env.example
+└── .gitignore
 ```
 
-The Django application connects to Amazon RDS PostgreSQL using environment variables for database configuration.
+## Key Implementation Highlights
 
-## Database Configuration
+- Automated Docker image build and deployment triggered by GitHub pushes.
+- Integrated AWS CodeBuild with Amazon ECR.
+- Automated ECS service updates through CodePipeline.
+- Separated application hosting from database hosting.
+- Used AWS Secrets Manager instead of hardcoding database credentials.
+- Configured load balancing and health checks for the containerized application.
 
-The application uses PostgreSQL hosted on Amazon RDS.
+## Deployment Result
 
-Database configuration is provided through environment variables:
+Successfully implemented an automated deployment workflow where application changes pushed to GitHub trigger Docker image creation, ECR publishing and deployment to the ECS Fargate service.
 
-```text
-DB_HOST
-DB_PORT
-DB_NAME
-DB_USER
-DB_PASSWORD
-```
+## Learning Outcomes
 
-Example Django configuration:
+This project provided practical experience in:
+- AWS container orchestration with ECS Fargate.
+- Docker-based application deployment.
+- AWS CI/CD pipeline implementation.
+- IAM role-based service integration.
+- Secure database credential management.
+- Application load balancing and health monitoring.
 
-```python
-DATABASES = {
-    "default": {
-        "ENGINE": "django.db.backends.postgresql",
-        "NAME": os.environ.get("DB_NAME"),
-        "USER": os.environ.get("DB_USER"),
-        "PASSWORD": os.environ.get("DB_PASSWORD"),
-        "HOST": os.environ.get("DB_HOST"),
-        "PORT": os.environ.get("DB_PORT", "5432"),
-        "OPTIONS": {
-            "sslmode": "require",
-        },
-    }
-}
-```
+## Future Enhancements
 
-Credentials are not stored in the repository.
-
-## Docker
-
-The Django application is packaged as a Docker image.
-
-The container starts Django after applying database migrations:
-
-```bash
-python manage.py migrate --noinput
-```
-
-Static files are collected during container startup and the application is started using Gunicorn.
-
-## Local Development
-
-Clone the repository:
-
-```bash
-git clone <your-repository-url>
-cd django-task-manager-aws-ecs
-```
-
-Build and start the application:
-
-```bash
-docker compose up --build
-```
-
-The application can then be accessed at:
-
-```text
-http://localhost:5000
-```
-
-## Django Database Migrations
-
-Database migrations are automatically applied when the ECS container starts:
-
-```bash
-python manage.py migrate --noinput
-```
-
-This ensures required Django tables such as `auth_user` are created before the application starts.
-
-## AWS Components
-
-### Amazon ECS
-
-Runs the Dockerized Django application as an ECS task.
-
-### Application Load Balancer
-
-Receives incoming HTTP/HTTPS requests and forwards traffic to the ECS task.
-
-### Amazon RDS
-
-Provides managed PostgreSQL database storage for the Django application.
-
-### IAM
-
-Provides permissions required by ECS and AWS services.
-
-### VPC & Security Groups
-
-Controls network communication between the ALB, ECS tasks, and RDS database.
-
-## Security Considerations
-
-* Database credentials are securely managed using AWS Secrets Manager and injected into the ECS container at runtime. No database password is stored in the source code or Docker image.
-* RDS is not exposed directly to the public internet.
-* Security Groups restrict application and database traffic.
-* Django CSRF trusted origins are configured for the deployed application.
-* Sensitive credentials are excluded from Git.
-
-## Problems Solved During Deployment
-
-### Django database tables missing
-
-Initial ECS deployment failed because Django authentication tables did not exist.
-
-Error:
-
-```text
-relation "auth_user" does not exist
-```
-
-This was resolved by applying Django migrations during container startup:
-
-```bash
-python manage.py migrate --noinput
-```
-
-
-### CSRF trusted origin
-
-The ECS application URL was added to Django's trusted origins:
-
-```python
-CSRF_TRUSTED_ORIGINS = [
-    "https://<ecs-application-domain>"
-]
-```
-
-## Key Learning Outcomes
-
-* Containerizing Django applications
-* Deploying Docker containers to Amazon ECS
-* Configuring ALB with ECS
-* Connecting ECS applications to private RDS PostgreSQL
-* AWS Secrets Manager integration
-* Managing Django environment variables
-* Handling database migrations in containers
-* Configuring Django CSRF protection behind AWS infrastructure
-* Configuring AWS Security Groups and networking
-* Troubleshooting ECS task and ALB health issues
-* Understanding container startup and deployment failures
-
-## Future Improvements
-
-* HTTPS using ACM
-* Custom domain using Route 53
-* ECS service auto scaling
-* CI/CD using GitHub Actions
-* Infrastructure as Code using Terraform
-* CloudWatch monitoring and alarms
-* Blue/green deployment
+- HTTPS using AWS Certificate Manager.
+- Custom domain integration with Amazon Route 53.
+- Automated testing and security scanning in the CI/CD pipeline.
+- Infrastructure provisioning using Terraform.
+- Enhanced monitoring and alerting.
